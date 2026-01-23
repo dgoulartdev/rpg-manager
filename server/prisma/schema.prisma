@@ -1,39 +1,138 @@
 generator client {
-  provider = "prisma-client"
+  provider = "prisma-client-js"
 }
 
 datasource db {
   provider = "postgresql"
 }
 
+// schema.prisma
+
 model User {
   id         String      @id @default(uuid())
   email      String      @unique
   password   String
-  characters Character[] // Um usuário pode ter vários personagens
-  campaigns  Campaign[]  // Um usuário pode ser mestre de várias campanhas
+  createdAt  DateTime    @default(now())
+  
+  characters Character[] // Personagens que o usuário criou
+  campaigns  Campaign[]  // Campanhas que o usuário mestra
 }
 
 model Campaign {
-  id          String      @id @default(uuid())
+  id          String   @id @default(uuid())
   name        String
   description String?
-  mestre      User        @relation(fields: [mestreId], references: [id])
-  mestreId    String
-  characters  Character[] // Personagens que participam desta campanha
+  inviteCode  String?  @unique // Para facilitar entrada de jogadores
+  
+  // Relação com Mestre
+  dungeonMaster   User   @relation(fields: [dungeonMasterId], references: [id])
+  dungeonMasterId String
+
+  // Relação com Personagens
+  characters Character[]
 }
 
 model Character {
-  id         String    @id @default(uuid())
-  name       String
-  class      String
-  level      Int       @default(1)
-  strength   Int       @default(10)
-  dexterity  Int       @default(10)
+  id        String   @id @default(uuid())
+  name      String
+  level     Int      @default(1)
+  story     String?  @db.Text // Histórico pode ser longo
   
-  // Relacionamentos
-  player     User      @relation(fields: [playerId], references: [id])
-  playerId   String
+  // Atributos principais (Mantenha simples se for sempre o mesmo sistema)
+  strength     Int @default(10)
+  dexterity    Int @default(10)
+  constitution Int @default(10)
+  intelligence Int @default(10)
+  wisdom       Int @default(10)
+  charisma     Int @default(10)
+
+  // Relações
+  player   User   @relation(fields: [playerId], references: [id])
+  playerId String
+
   campaign   Campaign? @relation(fields: [campaignId], references: [id])
   campaignId String?
+
+  // Relação com Tabelas de Definição (Melhor que string solta)
+  class   Class  @relation(fields: [classId], references: [id])
+  classId String
+
+  race    Race   @relation(fields: [raceId], references: [id])
+  raceId  String
+
+  // Relações N:N Explícitas (Inventário e Grimório)
+  inventory CharacterItem[]
+  spells    CharacterSpell[]
+}
+
+// --- Tabelas de Definição (Catálogos Reutilizáveis) ---
+
+model Class {
+  id          String      @id @default(uuid())
+  name        String      @unique // Ex: "Mago", "Guerreiro"
+  description String?
+  hitDie      String      // Ex: "d6", "d10"
+  characters  Character[]
+}
+
+model Race {
+  id          String      @id @default(uuid())
+  name        String      @unique // Ex: "Elfo", "Anão"
+  speed       Int         // Deslocamento base
+  characters  Character[]
+}
+
+model Item {
+  id          String  @id @default(uuid())
+  name        String
+  description String?
+  weight      Float?
+  rarity      String? // Comum, Raro, Lendário
+  
+  // O item sabe quem o possui através da tabela pivô
+  inventories CharacterItem[]
+}
+
+model Spell {
+  id          String   @id @default(uuid())
+  name        String
+  level       Int
+  school      String?
+  description String?  @db.Text
+  
+  knownBy     CharacterSpell[]
+}
+
+// --- Tabelas Pivô (Relacionamentos com dados extras) ---
+
+// Representa o Inventário. Conecta Personagem <-> Item
+model CharacterItem {
+  id          String    @id @default(uuid())
+  
+  character   Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+  characterId String
+  
+  item        Item      @relation(fields: [itemId], references: [id])
+  itemId      String
+
+  // Dados específicos desta cópia do item
+  quantity    Int     @default(1)
+  isEquipped  Boolean @default(false)
+
+  @@unique([characterId, itemId]) // Garante que não duplique a linha do mesmo item
+}
+
+// Representa o Grimório. Conecta Personagem <-> Magia
+model CharacterSpell {
+  id          String    @id @default(uuid())
+
+  character   Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+  characterId String
+
+  spell       Spell     @relation(fields: [spellId], references: [id])
+  spellId     String
+
+  isPrepared  Boolean @default(false) // Magos precisam preparar magias
+
+  @@unique([characterId, spellId])
 }
