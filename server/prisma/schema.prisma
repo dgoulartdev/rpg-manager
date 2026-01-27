@@ -84,7 +84,7 @@ model Race {
 
 model Item {
   id          String  @id @default(uuid())
-  name        String
+  name        String  @unique
   description String?
   weight      Float?
   rarity      String? // Comum, Raro, Lendário
@@ -95,7 +95,7 @@ model Item {
 
 model Spell {
   id          String   @id @default(uuid())
-  name        String
+  name        String   @unique
   level       Int
   school      String?
   description String?  @db.Text
