@@ -1,9 +1,15 @@
 export class CreateCharacterDto {
   name: string;
-  class: string;
+  classId: string;
+  raceId: string;
   playerId: string;
   level?: number;
+  campaignId?: string;
   strength?: number;
   dexterity?: number;
-  campaignId?: string;
+  constitution?: number; 
+  intelligence?: number;
+  wisdom?: number;
+  charisma?: number;
+  story?: string;
 }
