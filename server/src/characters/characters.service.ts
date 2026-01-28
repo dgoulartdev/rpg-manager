@@ -39,4 +39,32 @@ export class CharactersService {
       where: { id },
     });
   }
+
+  // ADICIONAR ITEM AO PERSONAGEM
+  async addItem(characterId: string, itemId: string, quantity: number = 1) {
+    const existingEntry = await this.prisma.characterItem.findUnique({
+      where: {
+        characterId_itemId: {
+          characterId,
+          itemId,
+        },
+      },
+    });
+
+    if (existingEntry) {
+      return this.prisma.characterItem.update({
+        where: { id: existingEntry.id },
+        data: { quantity: existingEntry.quantity + quantity },
+      });
+    } else {
+
+      return this.prisma.characterItem.create({
+        data: {
+          characterId,
+          itemId,
+          quantity,
+        },
+      });
+    }
+  }
 }

@@ -12,6 +12,14 @@ export class CharactersController {
     return this.charactersService.create(createCharacterDto);
   }
 
+  @Post(':id/items')
+  async addItemToCharacter(
+    @Param('id') characterId: string,
+    @Body() body: { itemId: string; quantity: number }
+  ) {
+    return this.charactersService.addItem(characterId, body.itemId, body.quantity);
+  }
+
   @Get()
   findAll() {
     return this.charactersService.findAll();
